@@ -3,7 +3,10 @@
     "target": "es2017",
     "module": "commonjs",
     "moduleResolution": "node",
-    "lib": ["es2017", "dom"],
+    "lib": [
+      "es2017",
+      "dom"
+    ],
     "outDir": "../temp/test",
     "rootDir": "../src",
     "skipLibCheck": true,
@@ -15,6 +18,7 @@
     "../src/services/PdfService.ts",
     "../src/services/ExcelService.ts",
     "../src/utils/duplicates.ts",
-    "../src/utils/validation.ts"
+    "../src/utils/validation.ts",
+    "../src/services/CsvImport.ts"
   ]
 }

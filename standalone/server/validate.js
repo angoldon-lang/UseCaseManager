@@ -16,7 +16,7 @@ function bandFromAmount(amount) {
 
 const STRING_FIELDS = [
   'cliente', 'settore', 'localizzazione', 'salesRiferimento', 'appuntiAI', 'nomeProgetto', 'sintesi', 'esigenza', 'soluzioneProposta',
-  'soluzioneImplementata', 'benefici', 'kpi', 'denominazioneAnonima'
+  'benefici', 'kpi', 'denominazioneAnonima'
 ];
 const NUMBER_FIELDS = ['spesa', 'anno'];
 const LIST_FIELDS = ['vendor', 'tecnologie', 'servizi'];

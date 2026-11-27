@@ -33,7 +33,7 @@ export interface IUseCaseTableProps {
 
 function searchHaystack(uc: IUseCase): string {
   return normalize([
-    uc.cliente, uc.nomeProgetto, uc.sintesi, uc.esigenza, uc.soluzioneProposta, uc.soluzioneImplementata,
+    uc.cliente, uc.nomeProgetto, uc.sintesi, uc.esigenza, uc.soluzioneProposta,
     uc.benefici, uc.kpi, uc.localizzazione, uc.salesRiferimento, uc.vendor.join(' '), uc.tecnologie.join(' '), uc.settore
   ].join(' '));
 }

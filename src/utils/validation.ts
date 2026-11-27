@@ -8,8 +8,7 @@ const REQUIRED_FOR_COMPLETE: Array<{ field: keyof IUseCase; label: string }> = [
   { field: 'nomeProgetto', label: 'Nome progetto' },
   { field: 'anno', label: 'Anno progetto' },
   { field: 'esigenza', label: 'Necessità / Esigenza del cliente' },
-  { field: 'soluzioneProposta', label: 'Soluzione proposta' },
-  { field: 'soluzioneImplementata', label: 'Soluzione implementata' },
+  { field: 'soluzioneProposta', label: 'Soluzione' },
   { field: 'benefici', label: 'Benefici ottenuti' }
 ];
 

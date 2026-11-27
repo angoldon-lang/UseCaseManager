@@ -32,8 +32,9 @@ export const EXCEL_COLUMNS: IColumn[] = [
   { header: 'Spesa complessiva progetto (€)', width: 20, kind: 'euro', value: function (u) { return u.spesa; } },
   { header: 'Sintesi progetto', width: 45, kind: 'text', value: function (u) { return u.sintesi; } },
   { header: 'Necessità / Esigenza del cliente', width: 60, kind: 'text', value: function (u) { return u.esigenza; } },
-  { header: 'Soluzione proposta', width: 60, kind: 'text', value: function (u) { return u.soluzioneProposta; } },
-  { header: 'Soluzione implementata', width: 60, kind: 'text', value: function (u) { return u.soluzioneImplementata; } },
+  { header: 'Soluzione', width: 60, kind: 'text', value: function (u) { return u.soluzioneProposta; } },
+  // Campo non più usato: la colonna compare solo se qualche caso storico ha ancora un valore.
+  { header: 'Soluzione implementata (storico)', width: 60, kind: 'text', value: function (u) { return u.soluzioneImplementata || ''; } },
   { header: 'Vendor', width: 28, kind: 'text', value: function (u) { return u.vendor.join('; '); } },
   { header: 'Tecnologie / Prodotti', width: 34, kind: 'text', value: function (u) { return u.tecnologie.join('; '); } },
   { header: 'Servizi AD', width: 36, kind: 'text', value: function (u) { return u.servizi.join('; '); } },
@@ -58,9 +59,11 @@ export async function buildWorkbookBlob(items: IUseCase[]): Promise<Blob> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'AD Consulting - Archivio Use Case';
   wb.created = new Date();
+  const hasLegacy = items.some(function (u) { return !!(u.soluzioneImplementata && u.soluzioneImplementata.trim()); });
+  const cols = EXCEL_COLUMNS.filter(function (c) { return hasLegacy || c.header.indexOf('(storico)') < 0; });
   const ws = wb.addWorksheet('Use Case', { views: [{ state: 'frozen', ySplit: 1, showGridLines: true }] });
 
-  ws.columns = EXCEL_COLUMNS.map(function (c) { return { header: c.header, width: c.width }; });
+  ws.columns = cols.map(function (c) { return { header: c.header, width: c.width }; });
 
   const header = ws.getRow(1);
   header.height = 36;
@@ -72,14 +75,14 @@ export async function buildWorkbookBlob(items: IUseCase[]): Promise<Blob> {
   });
 
   items.forEach(function (uc) {
-    const row = ws.addRow(EXCEL_COLUMNS.map(function (c) {
+    const row = ws.addRow(cols.map(function (c) {
       const v = c.value(uc);
       return typeof v === 'string' && v.length > MAX_CELL_CHARS
         ? v.substring(0, MAX_CELL_CHARS - 40) + ' [… testo troncato: limite di Excel]'
         : v;
     }));
     row.alignment = { vertical: 'top', wrapText: true };
-    EXCEL_COLUMNS.forEach(function (c, i) {
+    cols.forEach(function (c, i) {
       const cell = row.getCell(i + 1);
       cell.alignment = { vertical: 'top', wrapText: true, horizontal: c.kind === 'text' ? 'left' : 'right' };
       cell.border = { top: { style: 'thin', color: { argb: 'FFD0D7DE' } }, left: { style: 'thin', color: { argb: 'FFD0D7DE' } }, bottom: { style: 'thin', color: { argb: 'FFD0D7DE' } }, right: { style: 'thin', color: { argb: 'FFD0D7DE' } } };
@@ -95,7 +98,7 @@ export async function buildWorkbookBlob(items: IUseCase[]): Promise<Blob> {
     });
   });
 
-  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, items.length + 1), column: EXCEL_COLUMNS.length } };
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, items.length + 1), column: cols.length } };
 
   const buffer: ArrayBuffer = await wb.xlsx.writeBuffer();
   return new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

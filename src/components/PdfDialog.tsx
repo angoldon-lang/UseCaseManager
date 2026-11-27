@@ -23,8 +23,7 @@ const TEXT_FIELDS: Array<{ key: keyof IPdfTexts; label: string; rows: number }> 
   { key: 'titolo', label: 'Titolo della scheda', rows: 1 },
   { key: 'sintesi', label: 'Sintesi (Contesto)', rows: 2 },
   { key: 'esigenza', label: 'Esigenza', rows: 4 },
-  { key: 'soluzioneProposta', label: 'Soluzione proposta', rows: 4 },
-  { key: 'soluzioneImplementata', label: 'Soluzione implementata', rows: 4 },
+  { key: 'soluzioneProposta', label: 'Soluzione', rows: 5 },
   { key: 'benefici', label: 'Benefici ottenuti', rows: 4 },
   { key: 'kpi', label: 'KPI / Risultati misurabili', rows: 3 }
 ];

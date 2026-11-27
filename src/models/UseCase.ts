@@ -83,7 +83,8 @@ export interface IUseCase {
 
   // 3. Soluzione
   soluzioneProposta: string;
-  soluzioneImplementata: string;
+  /** Campo non più usato: i valori già salvati restano conservati ma non sono più mostrati. */
+  soluzioneImplementata?: string;
 
   // 4. Vendor e tecnologie
   vendor: string[];
@@ -130,7 +131,6 @@ export function emptyUseCase(): IUseCase {
     sintesi: '',
     esigenza: '',
     soluzioneProposta: '',
-    soluzioneImplementata: '',
     vendor: [],
     tecnologie: [],
     servizi: [],

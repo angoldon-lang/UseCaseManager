@@ -7,7 +7,6 @@ export interface IPdfTexts {
   sintesi: string;
   esigenza: string;
   soluzioneProposta: string;
-  soluzioneImplementata: string;
   benefici: string;
   kpi: string;
   /** Denominazione usata al posto del cliente quando non è citabile. */
@@ -49,7 +48,6 @@ export const FIELD_SECTION: { [field: string]: string } = {
   sintesi: 'contesto',
   esigenza: 'esigenza',
   soluzioneProposta: 'soluzione',
-  soluzioneImplementata: 'soluzione',
   benefici: 'benefici',
   kpi: 'benefici'
 };
@@ -65,7 +63,6 @@ export function defaultTexts(uc: IUseCase): IPdfTexts {
     sintesi: uc.sintesi || '',
     esigenza: uc.esigenza || '',
     soluzioneProposta: uc.soluzioneProposta || '',
-    soluzioneImplementata: uc.soluzioneImplementata || '',
     benefici: uc.benefici || '',
     kpi: uc.kpi || '',
     denominazione: uc.denominazioneAnonima || defaultAnonymousName(uc.settore)
@@ -100,8 +97,7 @@ export function findIdentifyingReferences(uc: IUseCase, texts: IPdfTexts): strin
   const full = normalize(uc.cliente);
   const core = normalize(clientCoreName(uc.cliente));
   const labels: { [k: string]: string } = {
-    titolo: 'Titolo', sintesi: 'Sintesi', esigenza: 'Esigenza', soluzioneProposta: 'Soluzione proposta',
-    soluzioneImplementata: 'Soluzione implementata', benefici: 'Benefici', kpi: 'KPI', denominazione: 'Denominazione anonima'
+    titolo: 'Titolo', sintesi: 'Sintesi', esigenza: 'Esigenza', soluzioneProposta: 'Soluzione', benefici: 'Benefici', kpi: 'KPI', denominazione: 'Denominazione anonima'
   };
   const found: string[] = [];
   Object.keys(labels).forEach(function (k) {
@@ -115,8 +111,7 @@ export function findIdentifyingReferences(uc: IUseCase, texts: IPdfTexts): strin
 
 export function labelOfTextField(key: string): string {
   const m: { [k: string]: string } = {
-    titolo: 'Titolo', sintesi: 'Sintesi', esigenza: 'Esigenza', soluzioneProposta: 'Soluzione proposta',
-    soluzioneImplementata: 'Soluzione implementata', benefici: 'Benefici', kpi: 'KPI', denominazione: 'Denominazione anonima'
+    titolo: 'Titolo', sintesi: 'Sintesi', esigenza: 'Esigenza', soluzioneProposta: 'Soluzione', benefici: 'Benefici', kpi: 'KPI', denominazione: 'Denominazione anonima'
   };
   return m[key] || key;
 }
@@ -269,10 +264,7 @@ export function buildDocDefinition(input: IPdfInput, tracker: ITracker): any {
 
   // 3. Soluzione
   content.push.apply(content, heading('soluzione', 3));
-  content.push(Object.assign(label('Soluzione proposta'), { id: 'b:soluzione:l1' }));
-  content.push(para(t.soluzioneProposta, { id: 'b:soluzione:proposta' }));
-  content.push(Object.assign(label('Soluzione implementata'), { id: 'b:soluzione:l2' }));
-  content.push(para(t.soluzioneImplementata, { id: 'b:soluzione:implementata' }));
+  content.push(para(t.soluzioneProposta, { id: 'b:soluzione:testo' }));
   if ((uc.vendor || []).length || (uc.tecnologie || []).length) {
     content.push({
       margin: [0, 6, 0, 0],

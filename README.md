@@ -4,6 +4,7 @@ Applicazione web interna per raccogliere i casi progettuali, consultarli, genera
 
 ## Guide
 - **[Installazione, utenti, AI, backup](standalone/README.md)** — come installare e usare l'applicazione sul server.
+- **[Importazione da CSV](standalone/README.md#importazione-da-csv)** — modello: [`docs/modello-import-casi.csv`](docs/modello-import-casi.csv).
 - **[Aggiornamento](#aggiornamento)** — `sudo ucm-update`.
 - [Novità per versione](CHANGELOG.md).
 

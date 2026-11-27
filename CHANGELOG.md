@@ -1,5 +1,9 @@
 # Novità
 
+## 2.1.0 — 27 novembre 2026
+- **Importazione da CSV**: pulsante «Importa da CSV» con modello scaricabile, anteprima riga per riga (errori, avvisi, duplicati) e file delle righe scartate.
+- Rimosso il campo **Soluzione implementata**: resta il solo campo «Soluzione». I dati già salvati non vanno persi (restano conservati e compaiono nell'Excel come colonna «storico» solo se presenti).
+
 ## 2.0.0 — 9 novembre 2026
 - L'applicazione è ora solo **standalone** (server Linux): rimossa la versione SharePoint.
 - **Versione visibile** nell'app (in basso) con data di build e le novità di ogni rilascio.

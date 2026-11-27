@@ -37,7 +37,7 @@ const api = (base, cookie) => (method, p, body, extra) =>
 
 const caso = (extra) => Object.assign({
   cliente: 'Acme', settore: 'Manifatturiero', nomeProgetto: 'ERP', anno: 2025, fatturato: '10-50M', salesRiferimento: 'Giulia Bianchi', esigenza: 'e', soluzioneProposta: 'p',
-  soluzioneImplementata: 'i', benefici: 'b', vendor: ['SAP', 'SAP;x'], tecnologie: [], servizi: ['Assessment'], stato: 'Completo'
+  benefici: 'b', vendor: ['SAP', 'SAP;x'], tecnologie: [], servizi: ['Assessment'], stato: 'Completo'
 }, extra || {});
 
 test('autenticazione, ruoli, concorrenza, loghi', async (t) => {
@@ -262,14 +262,14 @@ test('AI: non configurata', async (t) => {
 });
 
 test('AI: elaborazione, riservatezza, ruoli, errori e limite orario', async (t) => {
-  const draft = { sintesi: 'S', esigenza: 'E', soluzioneProposta: 'P', soluzioneImplementata: 'I', benefici: 'B', kpi: '' };
+  const draft = { sintesi: 'S', esigenza: 'E', soluzioneProposta: 'P', benefici: 'B', kpi: '' };
   let mode = 'ok';
   const mock = await startMockAnthropic(() => {
     if (mode === 'ok') return { json: message(JSON.stringify(draft)) };
     if (mode === 'refusal') return { json: message('', 'refusal') };
     if (mode === 'auth') return { status: 401, json: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } } };
     if (mode === 'garbage') return { json: message('non json') };
-    return { json: message(JSON.stringify({ sintesi: '', esigenza: '', soluzioneProposta: '', soluzioneImplementata: '', benefici: '', kpi: '' })) };
+    return { json: message(JSON.stringify({ sintesi: '', esigenza: '', soluzioneProposta: '', benefici: '', kpi: '' })) };
   });
   const { base, close } = await start({ UCM_ANTHROPIC_API_KEY: 'sk-ant-test-key', UCM_AI_BASE_URL: mock.url, UCM_AI_HOURLY_LIMIT: '6' });
   t.after(async () => { await close(); await mock.close(); });
@@ -318,4 +318,50 @@ test('AI: elaborazione, riservatezza, ruoli, errori e limite orario', async (t) 
   mode = 'ok';
   r = await ed('POST', '/api/ai/describe', input);
   assert.strictEqual(r.status, 429);
+});
+
+test('importazione in blocco da CSV', async (t) => {
+  const { base, close } = await start();
+  t.after(close);
+  const ed = api(base, (await login(base, 'ed', 'password-editor-1')).cookie);
+  const rd = api(base, (await login(base, 'rd', 'password-reader-1')).cookie);
+
+  const items = [
+    caso({ cliente: 'Uno', nomeProgetto: 'A' }),
+    { stato: 'Bozza' },                                 // né cliente né progetto: rifiutato
+    caso({ cliente: 'Tre', nomeProgetto: 'C', fatturato: 'inesistente' }), // scaglione non valido: rifiutato
+    caso({ cliente: 'Quattro', nomeProgetto: 'D', id: 777, autore: 'hacker' })
+  ];
+  let r = await ed('POST', '/api/items/bulk', { items });
+  assert.strictEqual(r.status, 200);
+  const out = await r.json();
+  assert.strictEqual(out.imported, 2);
+  assert.deepStrictEqual(out.results.filter((x) => x.error).map((x) => x.index), [1, 2]);
+  const list = await (await ed('GET', '/api/items')).json();
+  assert.deepStrictEqual(list.map((c) => c.cliente).sort(), ['Quattro', 'Uno']);
+  assert.ok(list.every((c) => c.autore === 'Edith Editor' && c.id !== 777));
+
+  assert.strictEqual((await rd('POST', '/api/items/bulk', { items: [caso()] })).status, 403);
+  assert.strictEqual((await ed('POST', '/api/items/bulk', { items: [] })).status, 400);
+  assert.strictEqual((await ed('POST', '/api/items/bulk', { items: Array(501).fill(caso()) })).status, 400);
+  assert.strictEqual((await ed('POST', '/api/items/bulk', {})).status, 400);
+});
+
+test('"Soluzione implementata" non è più un campo ma i dati storici non si perdono', async (t) => {
+  const { base, close, db } = await start();
+  t.after(close);
+  const admin = api(base, (await login(base, 'admin', 'password-admin-1')).cookie);
+  // il campo inviato dal client viene ignorato
+  let r = await admin('POST', '/api/items', caso({ soluzioneImplementata: 'nuovo testo' }));
+  assert.strictEqual((await r.json()).soluzioneImplementata, undefined);
+  // un caso storico lo conserva anche dopo una modifica
+  const now = new Date().toISOString();
+  db.prepare('INSERT INTO cases (data, version, created, modified) VALUES (?, 1, ?, ?)')
+    .run(JSON.stringify({ cliente: 'Storico', nomeProgetto: 'P', soluzioneProposta: 'prop', soluzioneImplementata: 'testo storico' }), now, now);
+  const old = (await (await admin('GET', '/api/items')).json()).filter((c) => c.cliente === 'Storico')[0];
+  assert.strictEqual(old.soluzioneImplementata, 'testo storico');
+  r = await admin('PUT', '/api/items/' + old.id, { cliente: 'Storico', nomeProgetto: 'P', soluzioneProposta: 'modificata' }, { 'If-Match': '*' });
+  const updated = await r.json();
+  assert.strictEqual(updated.soluzioneProposta, 'modificata');
+  assert.strictEqual(updated.soluzioneImplementata, 'testo storico');
 });

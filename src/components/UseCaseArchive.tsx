@@ -12,6 +12,7 @@ import { exportToExcel } from '../services/ExcelService';
 import { UseCaseTable, FilterBar, StatTiles, IFilters, EMPTY_FILTERS } from './UseCaseTable';
 import { UseCaseForm, ILogoChange } from './UseCaseForm';
 import { PdfDialog } from './PdfDialog';
+import { ImportDialog } from './ImportDialog';
 import { SettingsPanel } from './SettingsPanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Notifications, INotification } from './Notifications';
@@ -50,6 +51,7 @@ const UseCaseArchive: React.FC<IUseCaseArchiveProps> = function (props) {
   const [deleting, setDeleting] = React.useState(false);
   const [exporting, setExporting] = React.useState(false);
   const [showSettings, setShowSettings] = React.useState(false);
+  const [showImport, setShowImport] = React.useState(false);
 
   const dismiss = React.useCallback(function (id: number): void {
     setNotes(function (n) { return n.filter(function (x) { return x.id !== id; }); });
@@ -203,6 +205,7 @@ const UseCaseArchive: React.FC<IUseCaseArchiveProps> = function (props) {
         {view.kind === 'list' && !loadError && (
           <>
             <PrimaryButton iconProps={{ iconName: 'Add' }} text="Nuovo caso" disabled={!permissions.canAdd} onClick={newCase} />
+            <DefaultButton iconProps={{ iconName: 'Upload' }} text="Importa da CSV" disabled={!permissions.canAdd || loading} onClick={function () { setShowImport(true); }} />
             <DefaultButton iconProps={{ iconName: 'ExcelDocument' }} text={exporting ? 'Esportazione…' : 'Esporta tutti in Excel'} disabled={exporting || loading} onClick={exportAll} />
             <DefaultButton iconProps={{ iconName: 'Refresh' }} text="Aggiorna" disabled={loading} onClick={function () { setLoading(true); refresh().then(function () { setLoading(false); }); }} />
           </>
@@ -271,6 +274,17 @@ const UseCaseArchive: React.FC<IUseCaseArchiveProps> = function (props) {
       <Notifications items={notes} onDismiss={dismiss} />
       {header}
       {body}
+
+      {showImport && (
+        <ImportDialog
+          sectors={settings.sectors}
+          existing={items}
+          store={service}
+          notify={notify}
+          onDismiss={function () { setShowImport(false); }}
+          onImported={function () { refresh(); }}
+        />
+      )}
 
       {pdfFor && (
         <PdfDialog uc={pdfFor} assets={assets} adLogo={logoSrc} notify={notify} onDismiss={function () { setPdfFor(null); }} />

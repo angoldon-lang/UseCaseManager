@@ -1,4 +1,4 @@
-import { IBackend, IAssetStore, IUseCaseStore, IAiAssistant, IAiInput, IAiDraft } from '../../src/services/contracts';
+import { IBackend, IAssetStore, IUseCaseStore, IAiAssistant, IAiInput, IAiDraft, IImportOutcome } from '../../src/services/contracts';
 import { AppError, ConflictError } from '../../src/services/errors';
 import { IUseCase, IUserPermissions } from '../../src/models/UseCase';
 import { dataUrlToBlob } from './dataUrl';
@@ -98,6 +98,23 @@ class HttpUseCaseStore implements IUseCaseStore {
 
   public async update(uc: IUseCase, force: boolean = false): Promise<IUseCase> {
     return this.http.json<IUseCase>('PUT', '/api/items/' + uc.id, uc, { 'If-Match': force || !uc.etag ? '*' : uc.etag });
+  }
+
+  public async importMany(items: IUseCase[]): Promise<IImportOutcome> {
+    const outcome: IImportOutcome = { imported: 0, errors: [] };
+    const CHUNK = 100;
+    for (let start = 0; start < items.length; start += CHUNK) {
+      const res = await this.http.json<{ imported: number; results: Array<{ index: number; id?: number; error?: string }> }>(
+        'POST', '/api/items/bulk', { items: items.slice(start, start + CHUNK) }
+      );
+      outcome.imported += res.imported;
+      res.results.forEach(function (r) {
+        if (r.error) {
+          outcome.errors.push({ index: start + r.index, message: r.error });
+        }
+      });
+    }
+    return outcome;
   }
 
   public async remove(uc: IUseCase): Promise<void> {

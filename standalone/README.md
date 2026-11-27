@@ -47,6 +47,23 @@ sudo -u ucm env UCM_DATA_DIR=/var/lib/ad-usecase-archive ucm user:disable mrossi
 ```
 (Con Docker: `docker compose exec archivio node server/cli.js user:list`.)
 
+## Importazione da CSV
+Dal pulsante **Importa da CSV** (editor e amministratori) si caricano molti casi in una volta.
+
+1. Premi **Scarica il modello CSV** (copia anche in [`docs/modello-import-casi.csv`](../docs/modello-import-casi.csv)): contiene le 19 intestazioni e due righe di esempio da sostituire.
+2. Compila una riga per caso e salva come **CSV UTF-8** (oppure «CSV con separatore: punto e virgola»). Il separatore (`;`, `,` o tabulazione) e la codifica (UTF-8 o Windows-1252) vengono riconosciuti da soli.
+3. **Scegli il file**: compare un'anteprima con l'esito di ogni riga (OK, avviso, errore, duplicato). Poi **Importa**.
+
+Regole principali:
+- Obbligatorio solo almeno uno tra **Cliente** e **Progetto**. L'ordine delle colonne non conta e le colonne sconosciute vengono ignorate. Sono riconosciute anche le intestazioni dell'export Excel («Cliente / Ragione sociale», «Anno progetto», …), quindi un export può essere corretto e reimportato.
+- **Fatturato**: scaglione per nome (`Da 10 a 50 M€`) o per codice (`10-50M`), oppure un importo in euro (`3.500.000`), convertito nello scaglione giusto.
+- **Vendor, Tecnologie, Servizi AD**: più valori separati da `;` (in una cella tra virgolette). I servizi devono essere tra i 12 previsti; quelli sconosciuti vengono ignorati con un avviso.
+- **Stato**: `Bozza` o `Completo`. Se vuoto è Completo solo quando i campi obbligatori ci sono; un «Completo» incompleto viene importato come Bozza (con avviso).
+- **Cliente citabile**: `Sì`/`No` (vuoto = No). **Anno** vuoto = anno corrente.
+- **Duplicati** (stesso cliente, progetto e anno già in archivio o ripetuti nel file): saltati per impostazione predefinita, deselezionabile.
+- Le righe con errori (es. anno non valido) non vengono importate: **Scarica le righe scartate** produce un CSV con il motivo accanto a ogni riga, da correggere e ricaricare. Le altre righe vengono comunque importate.
+- Al massimo 2.000 righe e 5 MB per file.
+
 ## Elaborazione dei testi con l'AI (facoltativa)
 Nel form di ogni caso c'è la scelta **«Scrivo tutto a mano» / «Elabora la descrizione dettagliata con l'AI»**. Con l'AI l'utente scrive degli appunti a punti e il server genera sintesi, esigenza, soluzione proposta, soluzione implementata, benefici e KPI in italiano; i testi restano modificabili e il caso viene marcato "Testi elaborati con AI" (colonna anche nell'Excel).
 
@@ -77,7 +94,7 @@ Copia in modo coerente database e loghi anche a servizio attivo. Per ripristinar
 ## Comportamento
 - **Concorrenza**: ogni caso ha una versione; se un altro utente salva prima di te compare l'avviso con le opzioni "Ricarica" o "Sovrascrivi con le mie modifiche".
 - **Sicurezza**: password con scrypt, sessioni di 12 ore su cookie `HttpOnly`/`SameSite=Strict`, intestazione anti-CSRF, Content-Security-Policy, blocco dopo 5 accessi falliti in 10 minuti, validazione lato server di tutti i campi.
-- **Campi del caso**: oltre ai campi iniziali ci sono il **Sales di riferimento** (facoltativo, solo uso interno: non compare nella scheda PDF) e il **fatturato del cliente a scaglioni** (Fino a 2 M€, 2–10, 10–50, 50–250, 250 M€–1 Mld€, Oltre 1 Mld€). I casi salvati con un importo vengono convertiti automaticamente nello scaglione corrispondente.
+- **Campi del caso**: il campo «Soluzione implementata» è stato tolto (resta «Soluzione»; i dati storici restano conservati). Oltre ai campi iniziali ci sono il **Sales di riferimento** (facoltativo, solo uso interno: non compare nella scheda PDF) e il **fatturato del cliente a scaglioni** (Fino a 2 M€, 2–10, 10–50, 50–250, 250 M€–1 Mld€, Oltre 1 Mld€). I casi salvati con un importo vengono convertiti automaticamente nello scaglione corrispondente.
 - **Citabilità/PDF/Excel**: l'export Excel include sempre tutti i casi, ignorando i filtri.
 
 ## Aggiornamento

@@ -289,6 +289,41 @@ function createApp(config) {
       return send(res, 201, rowToCase(row));
     }
 
+    if (p === '/api/items/bulk' && method === 'POST') {
+      requireWriter(user);
+      const body = await readJson(req, 10 * 1024 * 1024);
+      if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 500) {
+        throw new HttpError(400, 'Indica da 1 a 500 casi per volta.');
+      }
+      const ts = nowIso();
+      const insert = db.prepare(
+        'INSERT INTO cases (data, version, created, modified, author_name, author_email, editor_name) VALUES (?, 1, ?, ?, ?, ?, ?)'
+      );
+      const results = [];
+      let imported = 0;
+      db.exec('BEGIN');
+      try {
+        body.items.forEach((raw, index) => {
+          try {
+            const data = sanitizeCase(raw);
+            const info = insert.run(JSON.stringify(data), ts, ts, user.displayName, user.email || '', user.displayName);
+            results.push({ index, id: Number(info.lastInsertRowid) });
+            imported++;
+          } catch (e) {
+            if (!(e instanceof ValidationError)) {
+              throw e;
+            }
+            results.push({ index, error: e.message });
+          }
+        });
+        db.exec('COMMIT');
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+      return send(res, 200, { imported, results });
+    }
+
     const m = /^\/api\/items\/(\d+)$/.exec(p);
     if (m) {
       const id = Number(m[1]);
@@ -313,6 +348,11 @@ function createApp(config) {
           return send(res, 200, { ok: true });
         }
         const data = sanitizeCase(await readJson(req));
+        // "Soluzione implementata" non è più un campo del form: il valore già salvato non va perso.
+        const previous = JSON.parse(row.data);
+        if (previous.soluzioneImplementata) {
+          data.soluzioneImplementata = previous.soluzioneImplementata;
+        }
         db.prepare('UPDATE cases SET data = ?, version = version + 1, modified = ?, editor_name = ? WHERE id = ?')
           .run(JSON.stringify(data), nowIso(), user.displayName, id);
         return send(res, 200, rowToCase(db.prepare('SELECT * FROM cases WHERE id = ?').get(id)));

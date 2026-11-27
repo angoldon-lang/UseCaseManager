@@ -99,7 +99,7 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
   };
 
   const text = function (
-    field: 'cliente' | 'localizzazione' | 'salesRiferimento' | 'nomeProgetto' | 'sintesi' | 'esigenza' | 'soluzioneProposta' | 'soluzioneImplementata' | 'benefici' | 'kpi' | 'denominazioneAnonima',
+    field: 'cliente' | 'localizzazione' | 'salesRiferimento' | 'nomeProgetto' | 'sintesi' | 'esigenza' | 'soluzioneProposta' | 'benefici' | 'kpi' | 'denominazioneAnonima',
     label: string,
     opts?: { multiline?: boolean; rows?: number; required?: boolean; full?: boolean; placeholder?: string; description?: string }
   ): JSX.Element {
@@ -190,8 +190,8 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
     }
   };
 
-  const TEXT_FIELDS: Array<'sintesi' | 'esigenza' | 'soluzioneProposta' | 'soluzioneImplementata' | 'benefici' | 'kpi'> = [
-    'sintesi', 'esigenza', 'soluzioneProposta', 'soluzioneImplementata', 'benefici', 'kpi'
+  const TEXT_FIELDS: Array<'sintesi' | 'esigenza' | 'soluzioneProposta' | 'benefici' | 'kpi'> = [
+    'sintesi', 'esigenza', 'soluzioneProposta', 'benefici', 'kpi'
   ];
 
   const runGenerate = async function (): Promise<void> {
@@ -405,8 +405,7 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
       </Section>
 
       <Section n={3} title="Soluzione">
-        {text('soluzioneProposta', 'Soluzione proposta', { multiline: true, rows: 5, required: true })}
-        {text('soluzioneImplementata', 'Soluzione implementata', { multiline: true, rows: 5, required: true })}
+        {text('soluzioneProposta', 'Soluzione', { multiline: true, rows: 6, required: true, description: 'Descrivi la soluzione proposta e realizzata per il cliente.' })}
       </Section>
 
       <Section n={4} title="Vendor e Tecnologie">

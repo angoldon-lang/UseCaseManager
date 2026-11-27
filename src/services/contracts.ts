@@ -1,5 +1,10 @@
 import { IUseCase, IUserPermissions } from '../models/UseCase';
 
+export interface IImportOutcome {
+  imported: number;
+  errors: Array<{ index: number; message: string }>;
+}
+
 /** Archivio dei casi (implementato dal client HTTP verso il server). */
 export interface IUseCaseStore {
   getAll(): Promise<IUseCase[]>;
@@ -9,6 +14,8 @@ export interface IUseCaseStore {
   /** Controllo di concorrenza con etag; force = sovrascrittura esplicita. Solleva ConflictError. */
   update(uc: IUseCase, force?: boolean): Promise<IUseCase>;
   remove(uc: IUseCase): Promise<void>;
+  /** Crea più casi in una volta (importazione da CSV). Gli indici degli errori sono quelli dell'elenco passato. */
+  importMany(items: IUseCase[]): Promise<IImportOutcome>;
 }
 
 /** Archivio dei loghi (PNG). Il "riferimento" restituito è salvato nel caso. */
@@ -36,7 +43,6 @@ export interface IAiDraft {
   sintesi: string;
   esigenza: string;
   soluzioneProposta: string;
-  soluzioneImplementata: string;
   benefici: string;
   kpi: string;
 }

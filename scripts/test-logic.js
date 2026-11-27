@@ -2,14 +2,22 @@
 const { execSync } = require('child_process');
 const path = require('path');
 const assert = require('assert');
+const fs = require('fs');
 
 const root = path.resolve(__dirname, '..');
 execSync('npx tsc -p scripts/tsconfig.test.json', { cwd: root, stdio: 'inherit' });
+
+if (process.argv.indexOf('--write-template') >= 0) {
+  fs.writeFileSync(path.join(root, 'docs', 'modello-import-casi.csv'), require(path.join(root, 'temp', 'test', 'services', 'CsvImport.js')).buildTemplateCsv());
+  console.log('docs/modello-import-casi.csv aggiornato');
+  process.exit(0);
+}
 
 const out = path.join(root, 'temp', 'test');
 const pdf = require(path.join(out, 'services', 'PdfService.js'));
 const excel = require(path.join(out, 'services', 'ExcelService.js'));
 const dup = require(path.join(out, 'utils', 'duplicates.js'));
+const csv = require(path.join(out, 'services', 'CsvImport.js'));
 const val = require(path.join(out, 'utils', 'validation.js'));
 const PdfPrinter = require(path.join(root, 'node_modules', 'pdfmake', 'src', 'printer.js'));
 const vfs = require(path.join(root, 'node_modules', 'pdfmake', 'build', 'vfs_fonts.js'));
@@ -26,7 +34,7 @@ function base(extra) {
   return Object.assign({
     id: 42, cliente: 'Acme Industries S.p.A.', settore: 'Manifatturiero', fatturato: '10-50M', salesRiferimento: 'Giulia Bianchi', compilazioneAI: false, appuntiAI: '', localizzazione: 'Milano',
     nomeProgetto: 'Migrazione ERP', anno: 2025, spesa: 120000, sintesi: 'Sintesi breve.', esigenza: 'Esigenza di Acme Industries.',
-    soluzioneProposta: 'Proposta', soluzioneImplementata: 'Implementata', vendor: ['SAP', 'Microsoft'], tecnologie: ['S/4HANA'],
+    soluzioneProposta: 'Proposta', vendor: ['SAP', 'Microsoft'], tecnologie: ['S/4HANA'],
     servizi: ['Assessment', 'Migrazione', 'Formazione'], benefici: 'Meno costi', kpi: '-30% tempi', stato: 'Completo',
     clienteCitabile: false, denominazioneAnonima: '', logoClienteUrl: '/x/logo.png', logoUtilizzabile: true,
     modified: '2026-03-01T10:00:00Z'
@@ -81,7 +89,7 @@ async function render(uc, texts, opts) {
   assert.ok(s.indexOf('Giulia Bianchi') < 0, 'il sales di riferimento non compare nella scheda PDF');
 
   // 4. Overflow: testi lunghi => più pagine e sezioni segnalate, senza tagliare il testo
-  uc = base({ clienteCitabile: true, esigenza: long(40), soluzioneProposta: long(40), soluzioneImplementata: long(40), benefici: long(30) });
+  uc = base({ clienteCitabile: true, esigenza: long(40), soluzioneProposta: long(80), benefici: long(30) });
   r = await render(uc);
   assert.ok(r.tracker.pageCount >= 2, 'pagine: ' + r.tracker.pageCount);
   const over = pdf.overflowSectionsOf(r.tracker);
@@ -124,5 +132,93 @@ async function render(uc, texts, opts) {
   assert.strictEqual(cell('Fatturato cliente (scaglione)').value, 'Da 10 a 50 M€');
   assert.strictEqual(cell('Sales di riferimento').value, 'Giulia Bianchi');
   assert.strictEqual(cell('Testi elaborati con AI').value, 'No');
+  // 7. Importazione CSV
+  const ctx = { sectors: ['Manifatturiero', 'Sanità', 'Retail e GDO'], existing: [], currentYear: 2026 };
+  // modello: si rilegge senza errori e coincide con il file pubblicato in docs/
+  const tpl = csv.buildTemplateCsv();
+  assert.strictEqual(tpl.charCodeAt(0), 0xfeff, 'BOM UTF-8 per Excel');
+  const tplA = csv.analyzeCsv(tpl, ctx);
+  assert.strictEqual(tplA.fatal, '');
+  assert.strictEqual(tplA.rows.length, 2);
+  assert.ok(tplA.rows.every((r) => r.errors.length === 0 && r.uc), 'righe del modello valide');
+  assert.deepStrictEqual(tplA.ignoredColumns, []);
+  assert.strictEqual(tplA.rows[0].uc.fatturato, '10-50M');
+  assert.strictEqual(tplA.rows[0].uc.stato, 'Completo');
+  assert.deepStrictEqual(tplA.rows[0].uc.servizi, ['Assessment', 'Installazione', 'Formazione']);
+  assert.strictEqual(tplA.rows[1].uc.stato, 'Bozza');
+  assert.strictEqual(tplA.rows[1].uc.clienteCitabile, true);
+  const published = fs.readFileSync(path.join(root, 'docs', 'modello-import-casi.csv'), 'utf8');
+  assert.strictEqual(published, tpl, 'docs/modello-import-casi.csv non è aggiornato: rigenerarlo con "node scripts/test-logic.js --write-template"');
+
+  // parser: virgolette, a capo e separatori dentro le celle, righe vuote, CRLF
+  const tricky = 'Cliente;Progetto;Esigenza;Vendor\r\n"Rossi; Bianchi";"Progetto ""X""";"riga1\nriga2";"Cisco, Dell | HP"\r\n\r\n;Solo progetto;;\r\n';
+  const t = csv.analyzeCsv(tricky, ctx);
+  assert.strictEqual(t.delimiter, ';');
+  assert.strictEqual(t.rows.length, 2);
+  assert.strictEqual(t.rows[0].uc.cliente, 'Rossi; Bianchi');
+  assert.strictEqual(t.rows[0].uc.nomeProgetto, 'Progetto "X"');
+  assert.strictEqual(t.rows[0].uc.esigenza, 'riga1\nriga2');
+  assert.deepStrictEqual(t.rows[0].uc.vendor, ['Cisco', 'Dell', 'HP']);
+  assert.strictEqual(t.rows[1].uc.cliente, '');
+  assert.strictEqual(csv.analyzeCsv('Cliente,Progetto\nA,B', ctx).delimiter, ',');
+  assert.strictEqual(csv.analyzeCsv('Cliente\tProgetto\nA\tB', ctx).delimiter, '\t');
+
+  // intestazioni dell'export Excel e alias; colonne sconosciute ignorate
+  const exported = 'Cliente / Ragione sociale;Settore / Industry;Fatturato cliente (scaglione);Nome progetto;Anno progetto;Spesa complessiva progetto (€);Necessità / Esigenza del cliente;Soluzione implementata;Servizi AD;Colonna strana\n'
+    + 'Acme;sanita;Oltre 1 Mld€;ERP;2025;"1.250.000,50 €";Serve ERP;vecchio testo;"assessment; Formazione; Inventato";x';
+  const e = csv.analyzeCsv(exported, ctx);
+  assert.strictEqual(e.fatal, '');
+  assert.deepStrictEqual(e.ignoredColumns.slice().sort(), ['Colonna strana', 'Soluzione implementata'].sort());
+  const eu = e.rows[0].uc;
+  assert.strictEqual(eu.settore, 'Sanità', "settore riallineato all'elenco");
+  assert.strictEqual(eu.fatturato, '>1Mld');
+  assert.strictEqual(eu.spesa, 1250000.5);
+  assert.strictEqual(eu.anno, 2025);
+  assert.deepStrictEqual(eu.servizi, ['Assessment', 'Formazione']);
+  assert.ok(e.rows[0].warnings.some((w) => /Inventato/.test(w)), 'servizio sconosciuto segnalato');
+
+  // fatturato: scaglione per chiave, per etichetta, per importo; non riconosciuto -> avviso
+  const fat = (v) => csv.analyzeCsv('Cliente;Fatturato\nA;' + v, ctx).rows[0];
+  assert.strictEqual(fat('2-10M').uc.fatturato, '2-10M');
+  assert.strictEqual(fat('Da 50 a 250 M€').uc.fatturato, '50-250M');
+  assert.strictEqual(fat('1.500.000').uc.fatturato, '0-2M');
+  assert.strictEqual(fat('300000000').uc.fatturato, '250M-1Mld');
+  assert.strictEqual(fat('boh').uc.fatturato, '');
+  assert.ok(fat('boh').warnings.length === 1);
+
+  // errori di riga e stato automatico
+  const errs = csv.analyzeCsv('Cliente;Progetto;Anno;Spesa;Stato;Cliente citabile\n;;2025;;;\nA;P;1800;;;\nA;P;2025;abc;;\nB;Q;2024;100;Completo;forse\nC;R;;;;sì', ctx);
+  assert.strictEqual(errs.rows[0].errors.length, 1);
+  assert.ok(/Anno/.test(errs.rows[1].errors[0]));
+  assert.ok(/Spesa/.test(errs.rows[2].errors[0]));
+  assert.strictEqual(errs.rows[3].uc.stato, 'Bozza', 'Completo senza campi obbligatori diventa Bozza');
+  assert.ok(errs.rows[3].warnings.some((w) => /Bozza/.test(w)) && errs.rows[3].warnings.some((w) => /citabile/i.test(w)));
+  assert.strictEqual(errs.rows[3].uc.clienteCitabile, false);
+  assert.strictEqual(errs.rows[4].uc.anno, 2026, 'anno vuoto = anno corrente');
+  assert.strictEqual(errs.rows[4].uc.clienteCitabile, true);
+  const full = csv.analyzeCsv('Cliente;Settore;Progetto;Anno;Esigenza;Soluzione;Benefici\nA;Sanità;P;2025;e;s;b', ctx).rows[0].uc;
+  assert.strictEqual(full.stato, 'Completo', 'stato automatico se i campi obbligatori ci sono');
+
+  // duplicati: già in archivio e dentro lo stesso file
+  const existingCases = [base({ id: 1, cliente: 'Acme', nomeProgetto: 'ERP', anno: 2025 })];
+  const dd = csv.analyzeCsv('Cliente;Progetto;Anno\nacme;erp;2025\nNuovo;X;2025\nNuovo;x;2025', Object.assign({}, ctx, { existing: existingCases }));
+  assert.deepStrictEqual(dd.rows.map((r) => r.duplicate), [true, false, true]);
+
+  // errori fatali
+  assert.ok(csv.analyzeCsv('', ctx).fatal);
+  assert.ok(csv.analyzeCsv('Colonna1;Colonna2\n1;2', ctx).fatal);
+  assert.ok(csv.analyzeCsv('Cliente;Progetto\n', ctx).fatal);
+
+  // codifica: UTF-8 e Windows-1252 (CSV di Excel)
+  assert.strictEqual(csv.decodeCsvBytes(Buffer.from('Sanità €', 'utf8')), 'Sanità €');
+  assert.strictEqual(csv.decodeCsvBytes(Buffer.from([0x53, 0x61, 0x6e, 0x69, 0x74, 0xe0, 0x20, 0x80])), 'Sanità €');
+
+  // righe scartate: le formule vengono neutralizzate
+  const rej = csv.analyzeCsv('Cliente;Progetto;Anno\n=CMD();P;1800\nOk;P;2025', ctx);
+  const rejCsv = csv.buildRejectsCsv(rej, false);
+  assert.ok(rejCsv.indexOf("'=CMD()") >= 0 && rejCsv.indexOf('Errore') > 0 && rejCsv.indexOf('Ok;P') < 0);
+  const rt = csv.parseCsv(csv.toCsv([['a;b', 'c"d', 'e\nf', '']]), ';');
+  assert.deepStrictEqual(rt, [['a;b', 'c"d', 'e\nf', '']]);
+
   console.log('OK: tutti i test di logica superati (pagine overflow: ' + r.tracker.pageCount + ', sezioni: ' + over.join(', ') + ')');
 })().catch((e) => { console.error('FALLITO:', e); process.exit(1); });
