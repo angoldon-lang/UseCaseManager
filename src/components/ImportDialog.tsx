@@ -122,7 +122,7 @@ export const ImportDialog: React.FC<IImportDialogProps> = function (props) {
             </tbody>
           </table>
           <div className={styles.hint}>
-            * obbligatorie (almeno una delle due). I casi senza tutti i campi richiesti per «Completo» vengono importati come Bozza.
+            * indispensabili (almeno una delle due). Per lo stato «Completo» servono tutti i campi, esclusi Sales, citabilità e denominazione anonima: se ne manca qualcuno il caso viene importato come Bozza.
             L'ordine delle colonne non conta; le colonne sconosciute vengono ignorate.
           </div>
         </details>

@@ -38,7 +38,7 @@ export const IMPORT_COLUMNS: IImportColumn[] = [
     aliases: ['servizi'] },
   { key: 'benefici', header: 'Benefici', help: 'Benefici ottenuti dal cliente.', example: 'Meno fermi produttivi e maggiore sicurezza.', aliases: ['benefici ottenuti'] },
   { key: 'kpi', header: 'KPI', help: 'Risultati misurabili.', example: '-60% ticket di rete', aliases: ['kpi risultati misurabili', 'risultati'] },
-  { key: 'stato', header: 'Stato', help: 'Bozza o Completo. Se vuoto: Completo se i campi obbligatori ci sono, altrimenti Bozza.', example: 'Completo', aliases: ['stato del caso'] },
+  { key: 'stato', header: 'Stato', help: 'Bozza o Completo. Se vuoto: Completo se tutti i campi sono compilati (esclusi Sales, citabilità e denominazione anonima), altrimenti Bozza.', example: 'Completo', aliases: ['stato del caso'] },
   { key: 'citabile', header: 'Cliente citabile', help: 'Sì o No (se vuoto: No). Se No, nelle schede PDF il cliente è anonimo.', example: 'No',
     aliases: ['citabile', 'cliente citabile nella scheda'] },
   { key: 'anonimo', header: 'Denominazione anonima', help: 'Testo usato al posto del cliente nelle schede PDF (se vuoto viene proposto in automatico).',

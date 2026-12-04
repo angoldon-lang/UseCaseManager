@@ -102,6 +102,14 @@ async function render(uc, texts, opts) {
   assert.strictEqual(dup.findDuplicatesOf(a, [a, b]).length, 1);
   assert.ok(Object.keys(val.validateComplete(Object.assign({}, a, { esigenza: '' }))).indexOf('esigenza') >= 0);
   assert.strictEqual(Object.keys(val.validateBasic(Object.assign({}, a, { esigenza: '', benefici: '' }))).length, 0);
+  // tutti i campi (tranne Sales, logo e denominazione anonima) sono obbligatori per Completo
+  const required = ['cliente', 'settore', 'fatturato', 'localizzazione', 'nomeProgetto', 'anno', 'spesa', 'sintesi', 'esigenza', 'soluzioneProposta', 'vendor', 'tecnologie', 'servizi', 'benefici', 'kpi'];
+  assert.deepStrictEqual(Object.keys(val.validateComplete(a)), [], 'il caso completo di prova è valido');
+  required.forEach((f) => {
+    const empty = Array.isArray(a[f]) ? [] : (typeof a[f] === 'number' ? null : '');
+    assert.ok(val.validateComplete(Object.assign({}, a, { [f]: empty }))[f], 'campo obbligatorio non verificato: ' + f);
+  });
+  assert.strictEqual(Object.keys(val.validateComplete(Object.assign({}, a, { salesRiferimento: '', logoClienteUrl: '', denominazioneAnonima: '' }))).length, 0, 'sales, logo e denominazione restano facoltativi');
 
   // 6. Excel: formattazione, testi come stringhe, separatori ";"
   const items = [base({ id: 1, cliente: '=SUM(A1:A2)', esigenza: '+cmd|calc\nriga2', vendor: ['A', 'B'], created: '2026-01-02T09:00:00Z', autore: 'Mario Rossi' }), base({ id: 2 })];
@@ -196,8 +204,10 @@ async function render(uc, texts, opts) {
   assert.strictEqual(errs.rows[3].uc.clienteCitabile, false);
   assert.strictEqual(errs.rows[4].uc.anno, 2026, 'anno vuoto = anno corrente');
   assert.strictEqual(errs.rows[4].uc.clienteCitabile, true);
-  const full = csv.analyzeCsv('Cliente;Settore;Progetto;Anno;Esigenza;Soluzione;Benefici\nA;Sanità;P;2025;e;s;b', ctx).rows[0].uc;
-  assert.strictEqual(full.stato, 'Completo', 'stato automatico se i campi obbligatori ci sono');
+  const fullRow = csv.analyzeCsv('Cliente;Settore;Fatturato;Localizzazione;Progetto;Anno;Spesa progetto;Sintesi;Esigenza;Soluzione;Vendor;Tecnologie;Servizi AD;Benefici;KPI\nA;Sanità;2-10M;Roma;P;2025;1000;si;e;s;V;T;Assessment;b;k', ctx).rows[0];
+  assert.strictEqual(fullRow.uc.stato, 'Completo', 'stato automatico se tutti i campi obbligatori ci sono');
+  const partial = csv.analyzeCsv('Cliente;Settore;Progetto;Anno;Esigenza;Soluzione;Benefici\nA;Sanità;P;2025;e;s;b', ctx).rows[0].uc;
+  assert.strictEqual(partial.stato, 'Bozza', 'ora servono tutti i campi per Completo');
 
   // duplicati: già in archivio e dentro lo stesso file
   const existingCases = [base({ id: 1, cliente: 'Acme', nomeProgetto: 'ERP', anno: 2025 })];

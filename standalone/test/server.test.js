@@ -36,8 +36,8 @@ const api = (base, cookie) => (method, p, body, extra) =>
   fetch(base + p, { method, headers: Object.assign({}, H, { Cookie: cookie }, extra || {}), body: body === undefined ? undefined : (Buffer.isBuffer(body) ? body : JSON.stringify(body)) });
 
 const caso = (extra) => Object.assign({
-  cliente: 'Acme', settore: 'Manifatturiero', nomeProgetto: 'ERP', anno: 2025, fatturato: '10-50M', salesRiferimento: 'Giulia Bianchi', esigenza: 'e', soluzioneProposta: 'p',
-  benefici: 'b', vendor: ['SAP', 'SAP;x'], tecnologie: [], servizi: ['Assessment'], stato: 'Completo'
+  cliente: 'Acme', settore: 'Manifatturiero', nomeProgetto: 'ERP', anno: 2025, fatturato: '10-50M', salesRiferimento: 'Giulia Bianchi', localizzazione: 'Milano', spesa: 1000, sintesi: 'sintesi', kpi: 'kpi', esigenza: 'e', soluzioneProposta: 'p',
+  benefici: 'b', vendor: ['SAP', 'SAP;x'], tecnologie: ['S/4HANA'], servizi: ['Assessment'], stato: 'Completo'
 }, extra || {});
 
 test('autenticazione, ruoli, concorrenza, loghi', async (t) => {
@@ -148,7 +148,7 @@ test('fatturato a scaglioni: valori non validi rifiutati, importi storici conver
   assert.strictEqual((await admin('POST', '/api/items', caso({ fatturato: 'tanto' }))).status, 400);
   let r = await admin('POST', '/api/items', caso({ fatturato: 3500000 }));
   assert.strictEqual((await r.json()).fatturato, '2-10M');
-  r = await admin('POST', '/api/items', caso({ fatturato: undefined }));
+  r = await admin('POST', '/api/items', caso({ fatturato: undefined, stato: 'Bozza' }));
   assert.strictEqual((await r.json()).fatturato, '');
   // caso salvato con la versione precedente (importo numerico, senza campi nuovi)
   const legacy = JSON.stringify({ cliente: 'Vecchio', nomeProgetto: 'P', fatturato: 800000000, stato: 'Bozza' });
@@ -364,4 +364,21 @@ test('"Soluzione implementata" non è più un campo ma i dati storici non si per
   const updated = await r.json();
   assert.strictEqual(updated.soluzioneProposta, 'modificata');
   assert.strictEqual(updated.soluzioneImplementata, 'testo storico');
+});
+
+test('lo stato "Completo" richiede tutti i campi; la Bozza no', async (t) => {
+  const { base, close } = await start();
+  t.after(close);
+  const ed = api(base, (await login(base, 'ed', 'password-editor-1')).cookie);
+  const required = ['cliente', 'settore', 'fatturato', 'localizzazione', 'nomeProgetto', 'anno', 'spesa', 'sintesi', 'esigenza',
+    'soluzioneProposta', 'vendor', 'tecnologie', 'servizi', 'benefici', 'kpi'];
+  assert.strictEqual((await ed('POST', '/api/items', caso({ salesRiferimento: '', logoClienteUrl: '', denominazioneAnonima: '' }))).status, 201);
+  for (const f of required) {
+    const empty = ['vendor', 'tecnologie', 'servizi'].includes(f) ? [] : f === 'spesa' || f === 'anno' ? null : '';
+    const r = await ed('POST', '/api/items', caso({ [f]: empty, cliente: f === 'cliente' ? '' : 'Acme' }));
+    assert.strictEqual(r.status, 400, 'campo non obbligatorio: ' + f);
+    assert.ok(/Completo/.test((await r.json()).error));
+    // la stessa riga come bozza è accettata
+    assert.strictEqual((await ed('POST', '/api/items', caso({ [f]: empty, stato: 'Bozza' }))).status, 201, 'bozza rifiutata per ' + f);
+  }
 });

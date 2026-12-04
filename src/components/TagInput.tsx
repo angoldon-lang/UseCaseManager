@@ -10,6 +10,8 @@ export interface ITagInputProps {
   suggestions?: string[];
   placeholder?: string;
   disabled?: boolean;
+  required?: boolean;
+  error?: string;
 }
 
 function mergeTags(current: string[], raw: string): string[] {
@@ -57,7 +59,7 @@ export const TagInput: React.FC<ITagInputProps> = function (props) {
   const listId = props.id + '-list';
   return (
     <div>
-      <Label htmlFor={props.id}>{props.label}</Label>
+      <Label htmlFor={props.id} required={props.required}>{props.label}</Label>
       <div className={styles.tagBox}>
         {props.values.map(function (v) {
           return (
@@ -89,6 +91,7 @@ export const TagInput: React.FC<ITagInputProps> = function (props) {
           />
         )}
       </div>
+      {props.error && <div role="alert" style={{ color: '#a4262c', fontSize: 12, marginTop: 3 }}>{props.error}</div>}
       {!props.disabled && <div className={styles.hint}>Separa i valori con una virgola o premi Invio.</div>}
       <datalist id={listId}>
         {(props.suggestions || []).map(function (s) { return <option key={s} value={s} />; })}

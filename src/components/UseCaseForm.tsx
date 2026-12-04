@@ -260,7 +260,7 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
       <div className={styles.formHeader}>
         <div>
           <h2 className={styles.formTitle}>{title}{draft.nomeProgetto ? ' — ' + draft.nomeProgetto : ''}</h2>
-          {!ro && <div className={styles.hint}>I campi contrassegnati con * sono obbligatori per lo stato "Completo"; una "Bozza" può essere salvata anche incompleta.</div>}
+          {!ro && <div className={styles.hint}>Tutti i campi contrassegnati con * sono obbligatori per lo stato "Completo" (restano facoltativi il Sales di riferimento e il logo); una "Bozza" può essere salvata anche incompleta.</div>}
         </div>
         <ChoiceGroup
           label="Stato del caso"
@@ -369,6 +369,8 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
         />
         <Dropdown
           label="Fatturato cliente (scaglione)"
+          required={true}
+          errorMessage={errors.fatturato}
           selectedKey={draft.fatturato || ''}
           options={[{ key: '', text: 'Non indicato' } as IDropdownOption].concat(
             FATTURATO_SCAGLIONI.map(function (s) { return { key: s.key, text: s.label }; })
@@ -376,7 +378,7 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
           disabled={ro}
           onChange={function (_, o) { if (o) { set('fatturato', String(o.key)); } }}
         />
-        {text('localizzazione', 'Localizzazione geografica')}
+        {text('localizzazione', 'Localizzazione geografica', { required: true })}
         {text('salesRiferimento', 'Sales di riferimento', { description: 'Facoltativo: il commerciale AD che segue il cliente.' })}
       </Section>
 
@@ -393,6 +395,7 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
         />
         <TextField
           label="Spesa complessiva progetto (€)"
+          required={true}
           prefix="€"
           inputMode="decimal"
           value={numText.spesa}
@@ -400,7 +403,7 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
           errorMessage={errors.spesa || (numText.spesa && parseNumber(numText.spesa) === null ? 'Inserisci un importo numerico.' : undefined)}
           onChange={function (_, v) { setNumText(Object.assign({}, numText, { spesa: v || '' })); set('spesa', parseNumber(v || '')); }}
         />
-        {text('sintesi', 'Sintesi del progetto (facoltativa)', { multiline: true, rows: 2, description: 'Breve presentazione mostrata sotto il titolo della scheda PDF.' })}
+        {text('sintesi', 'Sintesi del progetto', { required: true, multiline: true, rows: 2, description: 'Breve presentazione mostrata sotto il titolo della scheda PDF.' })}
         {text('esigenza', 'Necessità / Esigenza del cliente', { multiline: true, rows: 5, required: true })}
       </Section>
 
@@ -409,14 +412,15 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
       </Section>
 
       <Section n={4} title="Vendor e Tecnologie">
-        <TagInput id="tags-vendor" label="Vendor" values={draft.vendor} suggestions={vendorSuggestions} disabled={ro}
+        <TagInput id="tags-vendor" label="Vendor" required={true} error={errors.vendor} values={draft.vendor} suggestions={vendorSuggestions} disabled={ro}
           placeholder="Es. Microsoft, Cisco, Dell…" onChange={function (v) { set('vendor', v); }} />
-        <TagInput id="tags-tech" label="Tecnologie / Prodotti" values={draft.tecnologie} suggestions={techSuggestions} disabled={ro}
+        <TagInput id="tags-tech" label="Tecnologie / Prodotti" required={true} error={errors.tecnologie} values={draft.tecnologie} suggestions={techSuggestions} disabled={ro}
           placeholder="Es. Microsoft 365, Azure, SD-WAN…" onChange={function (v) { set('tecnologie', v); }} />
       </Section>
 
       <Section n={5} title="Servizi AD">
         <div className={styles.full}>
+          {errors.servizi && <div role="alert" style={{ color: '#a4262c', fontSize: 12, marginBottom: 6 }}>Seleziona almeno un servizio AD per lo stato "Completo".</div>}
           <div className={styles.checkGrid} role="group" aria-label="Servizi AD erogati">
             {SERVIZI_AD.map(function (s) {
               return (
@@ -437,7 +441,7 @@ export const UseCaseForm: React.FC<IUseCaseFormProps> = function (props) {
 
       <Section n={6} title="Benefici e Risultati">
         {text('benefici', 'Benefici ottenuti', { multiline: true, rows: 5, required: true })}
-        {text('kpi', 'KPI / Risultati misurabili', { multiline: true, rows: 3, description: 'Es. -30% tempi di provisioning; 99,9% di disponibilità.' })}
+        {text('kpi', 'KPI / Risultati misurabili', { multiline: true, rows: 3, required: true, description: 'Es. -30% tempi di provisioning; 99,9% di disponibilità.' })}
       </Section>
 
       <Section n={7} title="Citabilità e logo del cliente">

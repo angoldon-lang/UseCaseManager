@@ -1,5 +1,10 @@
 # Novità
 
+## 2.2.0 — 4 dicembre 2026
+- **Tutti i campi obbligatori** per lo stato «Completo»: aggiunti fatturato, localizzazione, spesa, sintesi, vendor, tecnologie, servizi AD e KPI. Restano facoltativi il Sales di riferimento e il logo del cliente; la denominazione anonima, se vuota, viene generata. Le Bozze si possono salvare incomplete.
+- La regola vale anche sul server e nell'importazione da CSV (una riga «Completo» incompleta entra come Bozza).
+- I casi già salvati restano com'erano; per salvarli di nuovo come «Completo» vanno compilati tutti i campi.
+
 ## 2.1.0 — 27 novembre 2026
 - **Importazione da CSV**: pulsante «Importa da CSV» con modello scaricabile, anteprima riga per riga (errori, avvisi, duplicati) e file delle righe scartate.
 - Rimosso il campo **Soluzione implementata**: resta il solo campo «Soluzione». I dati già salvati non vanno persi (restano conservati e compaiono nell'Excel come colonna «storico» solo se presenti).

@@ -5,15 +5,27 @@ export type FieldErrors = { [field: string]: string };
 const REQUIRED_FOR_COMPLETE: Array<{ field: keyof IUseCase; label: string }> = [
   { field: 'cliente', label: 'Cliente / Ragione sociale' },
   { field: 'settore', label: 'Settore / Industry' },
+  { field: 'fatturato', label: 'Fatturato cliente' },
+  { field: 'localizzazione', label: 'Localizzazione geografica' },
   { field: 'nomeProgetto', label: 'Nome progetto' },
   { field: 'anno', label: 'Anno progetto' },
+  { field: 'spesa', label: 'Spesa complessiva progetto' },
+  { field: 'sintesi', label: 'Sintesi del progetto' },
   { field: 'esigenza', label: 'Necessità / Esigenza del cliente' },
   { field: 'soluzioneProposta', label: 'Soluzione' },
-  { field: 'benefici', label: 'Benefici ottenuti' }
+  { field: 'vendor', label: 'Vendor' },
+  { field: 'tecnologie', label: 'Tecnologie / Prodotti' },
+  { field: 'servizi', label: 'Servizi AD' },
+  { field: 'benefici', label: 'Benefici ottenuti' },
+  { field: 'kpi', label: 'KPI / Risultati misurabili' }
 ];
 
+// Facoltativi anche per "Completo": Sales di riferimento e logo del cliente.
+// La denominazione anonima, se manca, viene generata in automatico.
+
 function isEmpty(v: unknown): boolean {
-  return v === null || v === undefined || (typeof v === 'string' && v.trim() === '') || (typeof v === 'number' && isNaN(v));
+  return v === null || v === undefined || (typeof v === 'string' && v.trim() === '') || (typeof v === 'number' && isNaN(v)) ||
+    (Array.isArray(v) && v.length === 0);
 }
 
 /** Errori bloccanti: validi sia per Bozza sia per Completo. */

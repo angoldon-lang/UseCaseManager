@@ -2,6 +2,10 @@
 
 Applicazione autonoma: un server Node.js con database SQLite, accesso con utente e password e tre ruoli. Non richiede servizi esterni (anche le icone sono servite dal server).
 
+## Come gira: servizio di sistema o container
+Il pacchetto `install.sh` installa l'applicazione **direttamente sul server** come servizio systemd (`ad-usecase-archive`), **non in un container**: usa il Node.js del sistema, un utente dedicato `ucm` e una cartella dati (`/var/lib/ad-usecase-archive`). È la via consigliata, perché `sudo ucm-update` funziona solo così.
+In alternativa c'è l'immagine **Docker** (`standalone/Dockerfile` e `docker-compose.yml`, vedi sotto): stessa applicazione, dati nel volume `ucm-data`, ma in quel caso si aggiorna ricostruendo l'immagine e `ucm-update` non è usabile.
+
 ## Requisiti
 - Linux con systemd (Debian/Ubuntu, RHEL/Rocky/Alma, SUSE…) oppure Docker.
 - **Node.js ≥ 22.13** (il database usa il modulo SQLite incluso in Node: nessun pacchetto da compilare).
@@ -94,6 +98,7 @@ Copia in modo coerente database e loghi anche a servizio attivo. Per ripristinar
 ## Comportamento
 - **Concorrenza**: ogni caso ha una versione; se un altro utente salva prima di te compare l'avviso con le opzioni "Ricarica" o "Sovrascrivi con le mie modifiche".
 - **Sicurezza**: password con scrypt, sessioni di 12 ore su cookie `HttpOnly`/`SameSite=Strict`, intestazione anti-CSRF, Content-Security-Policy, blocco dopo 5 accessi falliti in 10 minuti, validazione lato server di tutti i campi.
+- **Campi obbligatori**: per lo stato «Completo» servono **tutti** i campi (cliente, settore, fatturato, localizzazione, progetto, anno, spesa, sintesi, esigenza, soluzione, vendor, tecnologie, servizi AD, benefici, KPI). Sono facoltativi solo il Sales di riferimento e il logo del cliente; la denominazione anonima, se vuota, viene generata. Una «Bozza» si può salvare anche incompleta. La regola è controllata anche dal server.
 - **Campi del caso**: il campo «Soluzione implementata» è stato tolto (resta «Soluzione»; i dati storici restano conservati). Oltre ai campi iniziali ci sono il **Sales di riferimento** (facoltativo, solo uso interno: non compare nella scheda PDF) e il **fatturato del cliente a scaglioni** (Fino a 2 M€, 2–10, 10–50, 50–250, 250 M€–1 Mld€, Oltre 1 Mld€). I casi salvati con un importo vengono convertiti automaticamente nello scaglione corrispondente.
 - **Citabilità/PDF/Excel**: l'export Excel include sempre tutti i casi, ignorando i filtri.
 

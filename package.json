@@ -1,6 +1,6 @@
 {
   "name": "ad-usecase-archive",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "scripts": {
     "build": "node standalone/build.js",

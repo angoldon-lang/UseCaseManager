@@ -23,6 +23,19 @@ const LIST_FIELDS = ['vendor', 'tecnologie', 'servizi'];
 
 class ValidationError extends Error {}
 
+/** Campi obbligatori per lo stato "Completo" (stessa lista del client, src/utils/validation.ts). */
+const REQUIRED_FOR_COMPLETE = [
+  ['cliente', 'Cliente / Ragione sociale'], ['settore', 'Settore / Industry'], ['fatturato', 'Fatturato cliente'],
+  ['localizzazione', 'Localizzazione geografica'], ['nomeProgetto', 'Nome progetto'], ['anno', 'Anno progetto'],
+  ['spesa', 'Spesa complessiva progetto'], ['sintesi', 'Sintesi del progetto'], ['esigenza', 'Necessità / Esigenza del cliente'],
+  ['soluzioneProposta', 'Soluzione'], ['vendor', 'Vendor'], ['tecnologie', 'Tecnologie / Prodotti'], ['servizi', 'Servizi AD'],
+  ['benefici', 'Benefici ottenuti'], ['kpi', 'KPI / Risultati misurabili']
+];
+
+function isEmptyValue(v) {
+  return v === null || v === undefined || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0);
+}
+
 function cleanList(v, field) {
   if (!Array.isArray(v)) {
     throw new ValidationError('Campo "' + field + '" non valido.');
@@ -80,6 +93,12 @@ function sanitizeCase(body) {
   }
   if (out.anno !== null && (out.anno < 1990 || out.anno > 2100)) {
     throw new ValidationError('Anno non valido.');
+  }
+  if (out.stato === 'Completo') {
+    const missing = REQUIRED_FOR_COMPLETE.filter(function (r) { return isEmptyValue(out[r[0]]); }).map(function (r) { return r[1]; });
+    if (missing.length) {
+      throw new ValidationError('Per lo stato "Completo" compila: ' + missing.join(', ') + '.');
+    }
   }
   if (out.spesa !== null && out.spesa < 0) {
     throw new ValidationError('Gli importi non possono essere negativi.');
